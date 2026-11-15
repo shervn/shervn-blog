@@ -10,15 +10,8 @@
   text-align: center;
 }
 
-.places-intro {
-  text-align: center;
-  margin-bottom: var(--spacing-lg);
-}
-
-.places-subtitle {
-  color: var(--color-text-secondary);
-  max-width: 36em;
-  margin: var(--spacing-sm) auto 0;
+.places-container.ui.container {
+  margin-top: var(--spacing-xl);
 }
 
 /* Columns fill top-to-bottom independently (masonry-style), so cards sit at
@@ -48,6 +41,7 @@
 }
 
 .place-card-photo-wrap {
+  display: block;
   position: relative;
   aspect-ratio: 1 / 1;
   border-radius: 8px;

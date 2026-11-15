@@ -1,20 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
-import { Container, Header, Loader } from "semantic-ui-react";
+import { Container, Loader } from "semantic-ui-react";
 import { getS3Path, loadData, pastelColorForIndex, shuffleArray } from "../utils/general.js";
 
-// Prefers exact `lat`/`lng` (pinned from a resolved Google Maps link) over a
-// text search, which can land on the wrong branch/result for a common name.
-// Falls back to a plain search query (venue + city + country) when neither
-// coordinates nor an explicit `mapsQuery` are set on the place.
-function getPlaceQuery(place) {
-  if (place.lat != null && place.lng != null) return `${place.lat},${place.lng}`;
-  return place.mapsQuery || `${place.name} ${place.city.en} ${place.country.en}`;
+// A proper Google Maps link (copied from the browser address bar, not a
+// short share link) has the coordinates right in it, e.g. ".../@41.2,12.5,17z".
+function extractLatLng(mapsQuery) {
+  const match = mapsQuery && mapsQuery.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  return match ? `${match[1]},${match[2]}` : null;
 }
 
 // Keyless embed - no Google Maps API key/billing needed, unlike the Static
 // Maps API. Trade-off is a live interactive iframe instead of a flat image.
 function getGoogleMapsEmbedUrl(place) {
-  return `https://maps.google.com/maps?q=${encodeURIComponent(getPlaceQuery(place))}&output=embed`;
+  const query = (place.lat != null && place.lng != null && `${place.lat},${place.lng}`)
+    || extractLatLng(place.mapsQuery)
+    || `${place.name} ${place.city.en} ${place.country.en}`;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
+}
+
+// Link target for clicking the photo - the stored link already opens Google
+// Maps directly, so just use it.
+function getGoogleMapsLinkUrl(place) {
+  if (place.mapsQuery) return place.mapsQuery;
+  if (place.lat != null && place.lng != null) return `https://www.google.com/maps?q=${place.lat},${place.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.city.en} ${place.country.en}`)}`;
 }
 
 // CSS columns otherwise pin every column's first item flush to the same top
@@ -27,7 +36,12 @@ function PlaceCard({ place, index }) {
 
   return (
     <div className="place-card">
-      <div className="place-card-photo-wrap">
+      <a
+        className="place-card-photo-wrap"
+        href={getGoogleMapsLinkUrl(place)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         {!imageFailed ? (
           <img
             src={getS3Path(place.image)}
@@ -53,7 +67,7 @@ function PlaceCard({ place, index }) {
           <div className="place-card-caption-location farsi">{place.city.fa}</div>
           <div className="place-card-caption-year">{place.year}</div>
         </div>
-      </div>
+      </a>
       <div className="place-card-details">
         {place.note && <p className="place-card-note">{place.note}</p>}
         <iframe
@@ -99,12 +113,7 @@ export default function PlacesComponent() {
   }
 
   return (
-    <Container className="places-container" role="main" aria-label="Places I've loved">
-      <div className="places-intro">
-        <Header as="h2" content="Places I've loved" />
-        <p className="places-subtitle">Some places, some people.</p>
-      </div>
-
+    <Container className="places-container" role="main" aria-label="Places">
       <div className="places-masonry" role="grid" aria-label="Places visited">
         {visiblePlaces.map((place, i) => (
           <div

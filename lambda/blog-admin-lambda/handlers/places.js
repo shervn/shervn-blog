@@ -103,31 +103,8 @@ async function updatePlace(uuid, updates, fileId) {
   return `✅ Place updated!\n\n*UUID:* \`${uuid}\`\n*Name:* ${place.name}`;
 }
 
-// Get place by UUID
-async function getPlace(uuid) {
-  const places = await s3Service.readJSON(DATA_FILE);
-  const place = places.find(p => p.uuid === uuid);
-
-  if (!place) {
-    return `❌ Place with UUID \`${uuid}\` not found.`;
-  }
-
-  let result = `*Place Details:*\n\n`;
-  result += `Name: ${place.name}\n`;
-  result += `City: ${place.city.en} (${place.city.fa})\n`;
-  result += `Country: ${place.country.en} (${place.country.fa})\n`;
-  result += `UUID: \`${place.uuid}\`\n`;
-  result += `Year: ${place.year || '(none)'}\n`;
-  result += `Love: ${place.love || '(none)'}\n`;
-  result += `Image: ${place.image || '(none)'}\n`;
-  result += `Maps: ${place.lat != null ? `${place.lat}, ${place.lng}` : (place.mapsQuery || '(search by name)')}\n`;
-  result += `Note: ${place.note || '(none)'}\n`;
-  return result;
-}
-
 module.exports = {
   addPlace,
   deletePlace,
-  updatePlace,
-  getPlace
+  updatePlace
 };

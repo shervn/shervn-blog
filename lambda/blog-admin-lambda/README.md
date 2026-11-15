@@ -4,13 +4,13 @@ A serverless Lambda function that allows you to manage blog posts stored in S3 v
 
 ## Features
 
-- ✅ Add new posts
-- ✅ List recent posts
-- ✅ Get post details by UUID
-- ✅ Update post fields (title, date, description, order, body)
-- ✅ Delete posts
-- ✅ Supports multiple post types (blog, review, noises)
-- ✅ Add/update/delete places (venues visited), with photo upload and map coordinates
+- ✅ Fully interactive: send `add`, `edit`, or `remove` and the bot walks you through it step by step, with buttons for picking a type and (for edit/remove) choosing from your latest entries
+- ✅ Add, edit, or delete posts (blog, review, noises)
+- ✅ Add, edit, or delete places (venues visited), with photo upload and map coordinates
+- ✅ Edit site meta (name/subtitle)
+- ✅ Add or delete postbox/train photos
+- ✅ Add comments
+- ✅ Long text (post body, place note, comment) can be sent as several separate messages instead of one big paste, sidestepping Telegram's practical limits on message length
 
 ## Setup Instructions
 
@@ -114,54 +114,23 @@ Ensure your Lambda execution role has permissions to read/write to S3:
 
 ## Usage
 
-Start a conversation with your bot on Telegram and use these commands:
+Start a conversation with your bot on Telegram. There's no command syntax to remember — three words start everything:
 
-### List Posts
-```
-/list blog
-/list review 5
-/list noises 20
-```
+### add
 
-### Add New Post
-```
-/add blog My Post Title
-This is the post body.
-It can span multiple lines.
-```
+Send `add` (no slash needed). The bot shows buttons for what to add (blog, review, noises, place, postbox, train, comment), then asks for each field one at a time — title, date, body, photo, etc.
 
-### Get Post Details
-```
-/get blog abc123
-```
+### edit
 
-### Update Post
-```
-/update blog abc123 title=New Title
-/update blog abc123 date=تابستان ۰۳
-/update blog abc123 order=30
-/update blog abc123 body
-New body content here...
-```
+Send `edit`. Pick a type, then pick which entry to change from a list of your latest ones (title/date or name/city shown, no UUID needed), then pick which field, then send the new value. Site meta (name/subtitle) skips the entry-list step since there's only one.
 
-### Delete Post
-```
-/delete blog abc123
-```
+### remove
 
-### Add New Place
-```
-Send photo with /add place [Man Versus Machine Coffee Roasters] city=[Munich] cityFa=[مونیخ] country=[Germany] countryFa=[آلمان] year=[2022] love=[5] lat=[48.1309601] lng=[11.5711858] note=[A short note about the place...]
-```
-Only `city` and `country` are required besides the name. Give either `lat`/`lng` (pinned coordinates, preferred - resolve a shared Google Maps link to get these) or `mapsQuery` (free-text search fallback); the photo is optional too.
+Send `remove`. Pick a type, then pick which entry from your latest ones, then confirm with Yes/No.
 
-### Get / Update / Delete Place
-```
-/get place abc123
-/update place abc123 note=[Updated note] love=[5]
-Send photo with /update place abc123   (updates image only)
-/delete place abc123
-```
+### Long text
+
+For post body, a place note, or a comment, send the text as several separate messages — one paragraph per message — then tap **Done** (or send `/done`). This avoids Telegram's practical limits on how much text you can paste into a single message. Tap **Skip** (or send `/skip`) to leave an optional field empty, and send `/cancel` any time to back out of whatever you're doing.
 
 ### Re-authorize Spotify
 ```
@@ -169,29 +138,29 @@ Send photo with /update place abc123   (updates image only)
 ```
 Replies with a link to re-authorize the `spotify-lambda` service (needed roughly every 6 months, since Spotify expires refresh tokens 6 months after authorization). Requires `SPOTIFY_LAMBDA_URL` (the deployed spotify-lambda API base URL) and `SPOTIFY_AUTH_SECRET` (must match the value configured on spotify-lambda) as env vars here.
 
+### Refresh Scholar publications
+```
+/scholarrefresh
+```
+
+### Toggle state
+```
+/toggle
+```
+
 ### Help
 ```
 /help
 ```
 
-## Command Format
-
-All commands follow this pattern:
-```
-/command [type] [args]
-[body content if needed]
-```
-
-- `type` can be: `blog`, `review`, or `noises` (defaults to `blog`)
-- Commands that need a body (like `/add`) should have the body on new lines after the command
-
 ## Notes
 
 - Posts are automatically sorted by `order` field (descending)
 - New posts get the next available order number
-- UUIDs are auto-generated (8 characters)
+- UUIDs are auto-generated (8 characters) and never need to be typed manually — the edit/remove flows pick entries via buttons
 - Date defaults to current Persian date if not specified
 - Only the authorized user (ALLOWED_USER_ID) can use the bot
+- Wizard progress is stored per-chat in S3 (`data/conversationState.json`) and expires after 30 minutes of inactivity
 
 ## Troubleshooting
 

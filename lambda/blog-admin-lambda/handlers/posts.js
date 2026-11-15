@@ -130,32 +130,6 @@ async function updatePost(type, uuid, updates) {
   return `✅ Post updated!\n\n*UUID:* \`${uuid}\`\n*Title:* ${posts[index].title}`;
 }
 
-// Get post by UUID
-async function getPost(type, uuid) {
-  const posts = await s3Service.readJSON(type);
-  const post = posts.find(p => p.uuid === uuid);
-
-  if (!post) {
-    return `❌ Post with UUID \`${uuid}\` not found.`;
-  }
-
-  const body = (await s3Service.readText(bodyKey(type, uuid))) || '';
-
-  let result = `*Post Details:*\n\n`;
-  result += `Order: ${post.order}\n`;
-  result += `Title: ${post.title}\n`;
-  result += `Date: ${post.date}\n`;
-  result += `UUID: \`${post.uuid}\`\n`;
-  result += `Description: ${post.description || '(empty)'}\n`;
-  result += `Image: ${post.image || '(none)'}\n`;
-  if (post.spotifySongId) {
-    result += `Song ID: ${post.spotifySongId}\n`;
-  }
-  result += `\n*Body:*\n${body.substring(0, 500)}${body.length > 500 ? '...' : ''}`;
-
-  return result;
-}
-
 // Update meta.json fields
 async function updateMeta(updates) {
   const meta = await s3Service.readJSON('meta', { name: '', subtitle: '' });
@@ -188,6 +162,5 @@ module.exports = {
   addPost,
   deletePost,
   updatePost,
-  getPost,
   updateMeta
 };
