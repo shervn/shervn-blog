@@ -4,6 +4,7 @@ on:
     branches: [master]
     paths:
       - 'lambda/**'
+      - '!lambda/**/*.md'
   workflow_dispatch: # manual run deploys all Lambdas
 
 jobs:
@@ -17,10 +18,11 @@ jobs:
         if: github.event_name == 'push'
         uses: dorny/paths-filter@v3
         with:
+          predicate-quantifier: every # file must match all patterns (needed for the ! excludes)
           filters: |
-            blog-admin-lambda: lambda/blog-admin-lambda/**
-            scholar-lambda: lambda/scholar-lambda/**
-            spotify-lambda: lambda/spotify-lambda/**
+            blog-admin-lambda: ['lambda/blog-admin-lambda/**', '!**/*.md']
+            scholar-lambda: ['lambda/scholar-lambda/**', '!**/*.md']
+            spotify-lambda: ['lambda/spotify-lambda/**', '!**/*.md']
 
   deploy:
     needs: changes
