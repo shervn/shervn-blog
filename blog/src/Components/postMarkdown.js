@@ -30,6 +30,30 @@ function remarkBoldMarkedLines() {
   };
 }
 
+// "~~text~~" -> <del>text</del>. Strikethrough is a GFM extension, not plain
+// CommonMark; this handles just that one piece instead of pulling in
+// remark-gfm (which would also autolink bare URLs, enable tables, etc. and
+// change how existing posts render). react-markdown renders mdast "delete"
+// nodes as <del>. The bot writes these markers from Telegram's formatting.
+function remarkStrikethrough() {
+  return (tree) => {
+    visit(tree, 'text', (node, index, parent) => {
+      if (!parent || !node.value.includes('~~')) return;
+      const parts = [];
+      let last = 0;
+      for (const m of node.value.matchAll(/~~(.+?)~~/g)) {
+        if (m.index > last) parts.push({ type: 'text', value: node.value.slice(last, m.index) });
+        parts.push({ type: 'delete', children: [{ type: 'text', value: m[1] }] });
+        last = m.index + m[0].length;
+      }
+      if (!parts.length) return;
+      if (last < node.value.length) parts.push({ type: 'text', value: node.value.slice(last) });
+      parent.children.splice(index, 1, ...parts);
+      return index + parts.length;
+    });
+  };
+}
+
 // A paragraph consisting of nothing but a single link - "[label](url)" alone
 // on its own line - is a post author's markup for "embed this", not a link
 // to render. Returns that link's href, or null for an ordinary paragraph.
@@ -95,7 +119,7 @@ export default function PostMarkdown({ body, className, maxLength, continueTo, c
 
   if (!shouldTruncate) {
     return (
-      <ReactMarkdown remarkPlugins={[remarkBoldMarkedLines]} components={blockComponents(className)}>
+      <ReactMarkdown remarkPlugins={[remarkBoldMarkedLines, remarkStrikethrough]} components={blockComponents(className)}>
         {text}
       </ReactMarkdown>
     );
@@ -118,7 +142,7 @@ export default function PostMarkdown({ body, className, maxLength, continueTo, c
   return (
     <>
       <ReactMarkdown
-        remarkPlugins={[remarkBoldMarkedLines]}
+        remarkPlugins={[remarkBoldMarkedLines, remarkStrikethrough]}
         components={{
           ...blockComponents(className, { skipEmbeds: true }),
           p: ({ node, children, ...props }) => {

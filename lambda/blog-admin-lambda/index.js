@@ -84,7 +84,7 @@ async function handleTelegramWebhook(body) {
       return;
     }
 
-    await wizard.handleMessage(chatId, { text, photo, caption }, activeState);
+    await wizard.handleMessage(chatId, { text, photo, caption, entities: message.entities }, activeState);
     return;
   }
 

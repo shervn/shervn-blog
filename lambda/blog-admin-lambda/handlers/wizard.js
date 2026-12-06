@@ -2,6 +2,27 @@ const telegramService = require('../services/telegramService');
 const stateService = require('../services/stateService');
 const { getEntity, entitiesFor } = require('./wizardEntities');
 
+// Telegram sends formatting as separate "entities" (offset/length in UTF-16
+// units, same as JS strings) rather than inline markup. Turn strikethrough
+// entities into "~~...~~" so the blog's markdown renderer can draw them.
+// Inserts from the end backwards so earlier offsets stay valid, and pulls the
+// markers in past any edge whitespace (markdown needs "~~" touching the word).
+function applyStrikethrough(text, entities = []) {
+  const strikes = entities
+    .filter((e) => e.type === 'strikethrough')
+    .sort((a, b) => b.offset - a.offset);
+  let out = text;
+  for (const { offset, length } of strikes) {
+    let start = offset;
+    let end = offset + length;
+    while (start < end && /\s/.test(out[start])) start++;
+    while (end > start && /\s/.test(out[end - 1])) end--;
+    if (start === end) continue;
+    out = `${out.slice(0, start)}~~${out.slice(start, end)}~~${out.slice(end)}`;
+  }
+  return out;
+}
+
 function isSkip(text) {
   return !!text && /^\/?skip$/i.test(text.trim());
 }
@@ -255,7 +276,8 @@ async function processEditInput(chatId, state, { text, photo, signal }) {
 // ---------- Public: handle a plain text/photo message while a wizard is active ----------
 
 async function handleMessage(chatId, message, state) {
-  const text = message.text;
+  // Must run before any trim(), which would shift the entity offsets.
+  const text = message.text ? applyStrikethrough(message.text, message.entities) : message.text;
   const photo = message.photo;
   const signal = isDone(text) ? 'done' : isSkip(text) ? 'skip' : null;
 
