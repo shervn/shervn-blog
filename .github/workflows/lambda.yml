@@ -1,0 +1,60 @@
+name: Deploy changed Lambdas
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'lambda/**'
+  workflow_dispatch: # manual run deploys all Lambdas
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ github.event_name == 'workflow_dispatch' && '["blog-admin-lambda","scholar-lambda","spotify-lambda"]' || steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            blog-admin-lambda: lambda/blog-admin-lambda/**
+            scholar-lambda: lambda/scholar-lambda/**
+            spotify-lambda: lambda/spotify-lambda/**
+
+  deploy:
+    needs: changes
+    if: needs.changes.outputs.dirs != '[]' && needs.changes.outputs.dirs != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.changes.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: lambda/${{ matrix.dir }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      # blog-admin-lambda
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      ALLOWED_USER_ID: ${{ secrets.ALLOWED_USER_ID }}
+      CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+      SPOTIFY_LAMBDA_URL: ${{ secrets.SPOTIFY_LAMBDA_URL }}
+      # scholar-lambda
+      SCHOLAR_USER_ID: ${{ secrets.SCHOLAR_USER_ID }}
+      # spotify-lambda (+ SPOTIFY_AUTH_SECRET shared with blog-admin)
+      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+      SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+      SPOTIFY_PLAYLIST_ID: ${{ secrets.SPOTIFY_PLAYLIST_ID }}
+      SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
+      SPOTIFY_AUTH_SECRET: ${{ secrets.SPOTIFY_AUTH_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # package-lock.json is gitignored, so npm ci isn't possible
+      - run: npm install
+      - run: npx serverless deploy --region us-east-1
