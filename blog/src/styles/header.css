@@ -34,10 +34,12 @@
 }
 
 /* ============================================
-   HEADER COMPONENT
+   HERO: picture wall + "listening to", above the top bar
    ============================================ */
-.header-container {
-  position: relative;
+.hero {
+  max-width: calc(380px + 2 * var(--page-pad));
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) var(--page-pad) 0;
 }
 
 .header-container-wrapper {
@@ -49,23 +51,13 @@
 
 .header-container-wrapper .header-image-item {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
   opacity: 0.65;
-  transition: opacity 1.5s cubic-bezier(0.4, 0, 0.2, 1), transform 1.5s cubic-bezier(0.4, 0, 0.2, 1);
-  transform: scale(1);
-  will-change: opacity, transform;
-}
-
-.header-container-wrapper .header-image-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  transition: opacity 1.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .header-image-item.active {
@@ -76,47 +68,14 @@
   pointer-events: none;
 }
 
-.headerImage:last-of-type {
-  width: 100%;
-  margin-top: 0;
-  padding-top: 0;
+@media (max-width: 600px) {
+  .hero {
+    max-width: calc(260px + 2 * var(--page-pad));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+  }
 }
 
-.profile-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: var(--spacing-lg);
-  flex-wrap: nowrap;
-  width: 100%;
-  overflow: hidden;
-}
-
-.profile-column {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-sm);
-  flex: 1;
-  min-width: 0;
-}
-
-.asterisk-trigger {
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  transition: filter var(--transition-normal);
-}
-
-:root[data-theme="dark"] .asterisk-trigger {
-  filter: invert(1);
-}
-
-.rotate {
-  width: 2em;
-  animation: rotation 20000ms infinite linear;
-}
-
+/* Fozouni modal (opened from the top bar's asterisk) */
 .header-modal {
   padding: 0;
   text-align: center;
@@ -138,8 +97,4 @@
   margin: var(--spacing-lg) auto 0;
   max-width: 32em;
   padding: 0 var(--spacing-md);
-}
-
-.ui.header.headerText {
-  margin-top: 0 !important;
 }

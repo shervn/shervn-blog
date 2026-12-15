@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Container, Header, Image, Divider, Loader, Placeholder } from 'semantic-ui-react';
+import { Container, Header, Image, Loader, Placeholder } from 'semantic-ui-react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import PostMarkdown from './postMarkdown.js';
@@ -102,8 +102,6 @@ const SinglePost = ({ type, uuid }) => {
             )}
           </div>
         </div>
-
-        <Divider />
       </Container>
     </>
   );

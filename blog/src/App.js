@@ -1,30 +1,22 @@
 import React, { Component, useEffect, useRef } from 'react';
-import { Divider, Icon, Menu } from 'semantic-ui-react';
-import { BrowserRouter as Router, Link, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
-import { pastelColorForIndex } from './utils/general.js';
 
 import './styles/App.css';
 
 import HeaderComponent from './Components/headerComponent.js';
 import Footer from './Components/footerComponent.js';
 import Blog from './Components/blogComponent.js';
+import TopBar from './Components/topBarComponent.js';
 import TrainComponent from './Components/trainComponent.js';
-import PlacesComponent from './Components/placesComponent.js';
+// Places is parked for now - see NAV_ITEMS in topBarComponent.js.
+// import PlacesComponent from './Components/placesComponent.js';
 import PhotoGrid from "./Components/postboxComponent.js";
 import MusicStatComponent from "./Components/musicStatComponent.js";
 import ScholarComponent from "./Components/scholarComponent.js";
 import SinglePost from './Components/singlePostComponent.js';
 import RouteTransition from './Components/routeTransition.js';
 
-
-const NAV_ITEMS = ['blog', 'reviews', 'postboxes', 'metro', 'places', 'noises', 'listening', 'research'];
-
-function validatePathName(t) {
-  return NAV_ITEMS.includes(t.split('/')[1])
-    ? t.split('/')[1]
-    : 'postboxes';
-}
 
 const DAY_START_HOUR = 6;
 const DAY_END_HOUR = 20;
@@ -122,7 +114,6 @@ export default class App extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      activeItem: validatePathName(window.location.pathname),
       theme: getInitialTheme(),
     };
   }
@@ -130,12 +121,6 @@ export default class App extends Component {
   componentDidMount() {
     document.documentElement.setAttribute('data-theme', this.state.theme);
   }
-
-  handleItemClick = (_e, { name }) => {
-    this.setState({
-      activeItem: name
-    });
-  };
 
   toggleTheme = () => {
     this.setState(({ theme }) => {
@@ -168,41 +153,12 @@ export default class App extends Component {
             })}
           </script>
         </Helmet>
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={this.toggleTheme}
-          aria-label={this.state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          aria-pressed={this.state.theme === 'dark'}
-        >
-          <Icon name={this.state.theme === 'dark' ? 'sun' : 'moon'} />
-        </button>
-        <div id="mainContainer">
-          <div id="header">
-            <HeaderComponent alt="Shervin cover" />
-          </div>
-          <Router>
-            <RouteSeo />
-            <PageViewTracker />
-            <nav className="mainPageWithMenu" role="navigation" aria-label="Main navigation">
-              <Menu secondary widths={8} stackable>
-                {NAV_ITEMS.map((item, index) => (
-                  <Menu.Item
-                    key={item}
-                    as={Link}
-                    className="menuFarsi"
-                    to={`/${item}`}
-                    name={item}
-                    content={item.charAt(0).toUpperCase() + item.slice(1)}
-                    active={this.state.activeItem === item}
-                    onClick={this.handleItemClick}
-                    aria-label={`Navigate to ${item}`}
-                    style={{ '--nav-pastel': pastelColorForIndex(index) }}
-                  />
-                ))}
-              </Menu>
-              <Divider />
-            </nav>
+        <Router>
+          <RouteSeo />
+          <PageViewTracker />
+          <HeaderComponent />
+          <TopBar theme={this.state.theme} onToggleTheme={this.toggleTheme} />
+          <main id="mainContainer">
             <RouteTransition>
               <Routes>
                 <Route path="/blog" element={<Navigate to="/blog/page/1" replace />} />
@@ -211,7 +167,7 @@ export default class App extends Component {
                 <Route path="/reviews/page/:page" element={<Blog type="review" />} />
                 <Route path="/postboxes" element={<PhotoGrid/>} />
                 <Route path="/metro" element={<TrainComponent/>} />
-                <Route path="/places" element={<PlacesComponent/>} />
+                {/* <Route path="/places" element={<PlacesComponent/>} /> */}
                 <Route path="/noises" element={<Navigate to="/noises/page/1" replace />} />
                 <Route path="/noises/page/:page" element={<Blog type="noises" />} />
                 <Route path="/listening" element={<MusicStatComponent />} />
@@ -222,9 +178,9 @@ export default class App extends Component {
                 <Route path="*" element={<Navigate to="/postboxes" replace />} />
               </Routes>
             </RouteTransition>
-          </Router>
+          </main>
           <Footer />
-        </div>
+        </Router>
       </HelmetProvider>
     );
   }

@@ -37,3 +37,16 @@
   display: block;
   clear: both;
 }
+
+/* Phones: a floated thumbnail leaves the text a thin strip beside it, so
+   put the image full width above the text instead. */
+@media (max-width: 600px) {
+  .ui.image.blog-preview-image,
+  .ui.floated.image.blog-preview-image {
+    float: none;
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    margin: 0 0 var(--spacing-lg) !important;
+  }
+}

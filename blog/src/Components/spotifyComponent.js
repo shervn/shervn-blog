@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { Icon, Segment, Grid, Loader } from 'semantic-ui-react';
+import { Icon, Segment, Loader } from 'semantic-ui-react';
 import { timeAgo } from '../utils/general.js';
 import {
   getToggleState,
@@ -175,27 +175,23 @@ export function MusicPlayer() {
           when there's no live, controllable playback session. */}
       {track && (
         <Segment basic className="spotify-player-segment" role="region" aria-label="Spotify player">
-          <Grid verticalAlign='middle'>
-            <Grid.Row columns={3} textAlign='center' className="spotify-player-row">
-              <Grid.Column className="spotify-start-stop-time" width={2} textAlign='right' aria-label={`Current time: ${formatTime(progress)}`}>{formatTime(progress)}</Grid.Column>
-              <Grid.Column width={12}>
-                <div
-                  className="spotify-progress-container"
-                  role="progressbar"
-                  aria-valuenow={percent}
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label={`Progress: ${percent}%`}
-                >
-                  <div
-                    className="spotify-progress-bar"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
-              </Grid.Column>
-              <Grid.Column className="spotify-start-stop-time" width={2} textAlign='left' aria-label={`Total duration: ${formatTime(duration)}`}>{formatTime(duration)}</Grid.Column>
-            </Grid.Row>
-          </Grid>
+          <div className="spotify-player-row">
+            <span className="spotify-start-stop-time" aria-label={`Current time: ${formatTime(progress)}`}>{formatTime(progress)}</span>
+            <div
+              className="spotify-progress-container"
+              role="progressbar"
+              aria-valuenow={percent}
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label={`Progress: ${percent}%`}
+            >
+              <div
+                className="spotify-progress-bar"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            <span className="spotify-start-stop-time" aria-label={`Total duration: ${formatTime(duration)}`}>{formatTime(duration)}</span>
+          </div>
           {showButtons ? (
             <div className="spotify-controls" role="group" aria-label="Player controls">
           <button

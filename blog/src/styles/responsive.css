@@ -2,25 +2,7 @@
    RESPONSIVE BREAKPOINTS
    ============================================ */
 
-/* Desktop: Wide layout (min-width: 720px)
-   Expands main container margins for better readability */
-@media (min-width: 720px) {
-  #mainContainer {
-    margin: 30px 10% 10px;
-  }
-
-  #header {
-    min-width: 300px;
-    max-width: 400px;
-  }
-}
-
 @media (max-width: 767px) {
-
-  .ui.menu.stackable.secondary .item.menuFarsi {
-    justify-content: left;
-    padding-left: var(--spacing-lg) !important;
-  }
 
   .instaContainer .ui.grid {
     align-items: flex-start;
@@ -73,31 +55,85 @@
 
 /* Small Mobile: Additional adjustments (max-width: 500px)
    Further optimizations for small screens */
-@media (max-width: 500px) {
+
+/* ============================================
+   PHONES: give everything room to breathe
+   ============================================ */
+@media (max-width: 600px) {
+  /* Hero: picture wall, "listening to" line, sound bars and player,
+     with a little more air between them. */
+  .hero {
+    padding-bottom: 20px;
+  }
+
   .musiclistening {
-    text-align: left;
+    padding: 18px 0 0;
+    margin: 0;
+    font-size: 13px;
   }
 
   .musiclistening p {
-    text-align: center;
+    margin: 0;
+    line-height: 1.9;
   }
 
-  .spotify-wave-bars {
-    margin-left: auto;
-    margin-right: auto;
+  .musiclistening .spotify-player-segment {
+    margin-top: 8px !important;
+    font-size: 12px;
   }
 
-  .profile-row #profilepix {
-    width: 54px;
-    height: 54px;
-    flex-shrink: 0;
+  .musiclistening .spotify-controls {
+    height: auto;
+    margin-top: 6px;
   }
 
-  .header-container .headerText,
-  .profile-column .headerText {
-    font-size: var(--font-size-xl);
-    line-height: 1.3;
-    white-space: nowrap;
-    margin-top: 0 !important;
+  .musiclistening .spotify-wave-bars {
+    height: 20px;
+    margin: 10px auto 6px;
+    padding-top: 0;
+  }
+
+  .musiclistening .spotify-listened-at {
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+
+  /* Content column: use the full width (the page already has side padding) */
+  #mainContainer {
+    padding-top: 28px;
+  }
+
+  #mainContainer .ui.container,
+  #mainContainer .ui.text.container {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: auto !important;
+  }
+
+  /* Post text: larger, looser, ragged edge (justified text leaves big gaps
+     on a narrow column) */
+  p.farsiPost,
+  .farsiPost p,
+  p.englishPost,
+  .englishPost p {
+    font-size: 16px;
+    line-height: 1.95;
+    text-align: start;
+  }
+
+  .blogList > li {
+    margin-bottom: 12px;
+  }
+
+  .blog-preview-card .ui.header {
+    margin-bottom: 14px !important;
+  }
+
+  .blogList .ui.divider {
+    margin: 28px 0 !important;
+  }
+
+  #footer {
+    margin-top: 28px;
   }
 }
