@@ -87,12 +87,6 @@
     margin-top: 6px;
   }
 
-  .musiclistening .spotify-wave-bars {
-    height: 20px;
-    margin: 10px auto 6px;
-    padding-top: 0;
-  }
-
   .musiclistening .spotify-listened-at {
     color: var(--color-muted);
     font-size: 12px;

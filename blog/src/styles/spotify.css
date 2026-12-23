@@ -30,55 +30,41 @@
   border-left: 1px solid var(--color-border);
 }
 
-/* Animated "now playing" equalizer bars (CSS-only, no GIF) - bars bounce
-   while playing and settle to a low static height while paused. */
+/* "Now playing" equalizer: bars bounce while playing, rest at a low
+   height otherwise. Staggered (negative) delays keep them out of sync. */
 .spotify-wave-bars {
   width: 100%;
   max-width: 340px;
-  height: 25.6px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  margin: var(--spacing-sm) auto;
-  padding-top: var(--spacing-md);
+  margin: var(--spacing-lg) auto var(--spacing-sm);
 }
 
 .spotify-wave-bar {
-  width: 5px;
-  height: 100%;
-  border-radius: 3px;
+  width: 4px;
+  height: 40%;
+  border-radius: 2px;
   background-color: var(--color-control);
-  animation: spotify-wave-bounce 1.1s ease-in-out infinite;
-  animation-delay: calc(var(--bar-index) * 0.12s);
+  animation: spotify-wave-bounce 1s ease-in-out infinite;
+  animation-delay: calc(var(--bar-index) * -0.23s);
 }
 
-/* Slightly different durations per bar so the bounce reads as organic
-   rather than a mechanically synchronized blink. */
-.spotify-wave-bar:nth-child(1) { animation-duration: 1.1s; }
-.spotify-wave-bar:nth-child(2) { animation-duration: 0.85s; }
-.spotify-wave-bar:nth-child(3) { animation-duration: 1.3s; }
-.spotify-wave-bar:nth-child(4) { animation-duration: 0.95s; }
-.spotify-wave-bar:nth-child(5) { animation-duration: 1.2s; }
-.spotify-wave-bar:nth-child(6) { animation-duration: 1.0s; }
-.spotify-wave-bar:nth-child(7) { animation-duration: 1.25s; }
-.spotify-wave-bar:nth-child(8) { animation-duration: 0.9s; }
-.spotify-wave-bar:nth-child(9) { animation-duration: 1.15s; }
-
 .spotify-wave-bars[data-playing="false"] .spotify-wave-bar {
-  animation-play-state: paused;
-  height: 25%;
+  animation: none;
+  opacity: 0.6;
 }
 
 @keyframes spotify-wave-bounce {
-  0%, 100% { height: 20%; }
+  0%, 100% { height: 40%; }
   50% { height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spotify-wave-bar {
     animation: none;
-    height: 55%;
   }
 }
 

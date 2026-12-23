@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Modal } from 'semantic-ui-react';
 import { loadData, getImagePath, pastelColorForIndex } from '../utils/general.js';
+import { setNavDirection } from '../utils/navDirection.js';
 
 // Internal sections, in tab order. 'places' is parked for now (route and
 // component still exist, just not linked) - add it back here to show it.
@@ -11,6 +12,11 @@ export const NAV_ITEMS = ['blog', 'reviews', 'postboxes', 'metro', /* 'places', 
 const RSS_URL = 'https://rss.shervn.com';
 
 export const DEFAULT_SECTION = 'postboxes';
+
+// Paged sections redirect /blog -> /blog/page/1; link straight to the final
+// URL so a section change is a single transition (and keeps its direction).
+const PAGED = new Set(['blog', 'reviews', 'noises']);
+export const sectionPath = (item) => (PAGED.has(item) ? `/${item}/page/1` : `/${item}`);
 
 // Single posts live at /<type>/<uuid>, and a review's type is singular
 // (/review/<uuid>) while its tab is /reviews.
@@ -22,12 +28,12 @@ export function sectionFromPath(pathname) {
   return NAV_ITEMS.includes(section) ? section : DEFAULT_SECTION;
 }
 
-const Asterisk = (props) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
-    <rect x="10.6" y="2" width="2.8" height="20" rx="1.4" />
-    <rect x="10.6" y="2" width="2.8" height="20" rx="1.4" transform="rotate(60 12 12)" />
-    <rect x="10.6" y="2" width="2.8" height="20" rx="1.4" transform="rotate(120 12 12)" />
-  </svg>
+// The font's own "*" glyph (hinted text renders crisper than a tiny SVG).
+// It's centred on its visual middle via CSS so it spins in place.
+const Asterisk = ({ className }) => (
+  <span className={className} aria-hidden="true">
+    <span className="asterisk-glyph">*</span>
+  </span>
 );
 
 const SunIcon = () => (
@@ -49,10 +55,10 @@ const ArrowUpRight = () => (
   </svg>
 );
 
-const ThemeButton = ({ dark, onToggle, className }) => (
+const ThemeButton = ({ dark, onToggle }) => (
   <button
     type="button"
-    className={`icon-btn theme-btn ${className}`}
+    className="icon-btn theme-btn"
     onClick={onToggle}
     aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
     aria-pressed={dark}
@@ -61,7 +67,7 @@ const ThemeButton = ({ dark, onToggle, className }) => (
   </button>
 );
 
-// Pastel chip that slides under the active tab.
+// Pastel chip that slides under the active tab, blending to the tab's colour.
 function useIndicator(tabsRef, indicatorRef, active) {
   const firstRun = useRef(true);
 
@@ -95,9 +101,27 @@ function useIndicator(tabsRef, indicatorRef, active) {
   }, [tabsRef, indicatorRef, active]);
 }
 
-// Swipe: a mostly-horizontal, fairly quick flick.
-const SWIPE_MIN_DX = 60;
-const SWIPE_MAX_MS = 700;
+// Swipe tuning. The content follows the finger (damped), and a swipe counts
+// when it's long enough or quick enough; otherwise it springs back.
+const AXIS_LOCK_PX = 10;        // movement before deciding sideways vs scroll
+const DRAG_FOLLOW = 0.45;       // content moves this fraction of the finger
+const DRAG_EDGE_FOLLOW = 0.12;  // ...and much less when there's no next section
+const EDGE_GUARD_PX = 24;       // screen-edge swipes belong to the browser (back/forward)
+const COMMIT_FRACTION = 0.22;   // of screen width
+const COMMIT_MAX_PX = 110;
+const FLICK_MIN_PX = 35;
+const FLICK_SPEED = 0.45;       // px per ms
+
+const content = () => document.querySelector('.route-transition');
+
+function springBack() {
+  const el = content();
+  if (!el) return;
+  el.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s';
+  el.style.transform = '';
+  el.style.opacity = '';
+  setTimeout(() => { el.style.transition = ''; }, 260);
+}
 
 // True if the touch began in something that scrolls sideways on its own
 // (the tab row, carousels) - there a swipe means "scroll this", not "next tab".
@@ -128,7 +152,9 @@ function useSectionNavigation(active) {
   useEffect(() => {
     const go = (step) => {
       const next = NAV_ITEMS[NAV_ITEMS.indexOf(active) + step];
-      if (next) navigate(`/${next}`);
+      if (!next) return;
+      setNavDirection(step);
+      navigate(sectionPath(next));
     };
 
     const onKey = (e) => {
@@ -140,31 +166,74 @@ function useSectionNavigation(active) {
     };
 
     let start = null;
+    let axis = null;
+
     const onTouchStart = (e) => {
       const t = e.touches[0];
-      start = e.touches.length === 1 && !dialogOpen() && !inHorizontalScroller(e.target)
+      const nearEdge = t.clientX < EDGE_GUARD_PX || t.clientX > window.innerWidth - EDGE_GUARD_PX;
+      axis = null;
+      start = e.touches.length === 1 && !nearEdge && !dialogOpen() && !inHorizontalScroller(e.target)
         ? { x: t.clientX, y: t.clientY, time: Date.now() }
         : null;
     };
-    const onTouchEnd = (e) => {
+
+    const onTouchMove = (e) => {
       if (!start) return;
-      const t = e.changedTouches[0];
+      const t = e.touches[0];
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;
-      const quick = Date.now() - start.time < SWIPE_MAX_MS;
-      start = null;
-      if (quick && Math.abs(dx) > SWIPE_MIN_DX && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-        go(dx < 0 ? 1 : -1); // finger moves left -> next section
+      if (!axis) {
+        if (Math.abs(dx) < AXIS_LOCK_PX && Math.abs(dy) < AXIS_LOCK_PX) return;
+        axis = Math.abs(dx) > 1.2 * Math.abs(dy) ? 'x' : 'y';
       }
+      if (axis !== 'x') return;
+      if (e.cancelable) e.preventDefault(); // no vertical scroll mid-swipe
+      const el = content();
+      if (!el) return;
+      const hasNeighbour = !!NAV_ITEMS[NAV_ITEMS.indexOf(active) + (dx < 0 ? 1 : -1)];
+      const shift = dx * (hasNeighbour ? DRAG_FOLLOW : DRAG_EDGE_FOLLOW);
+      el.style.transition = 'none';
+      el.style.transform = `translateX(${shift}px)`;
+      el.style.opacity = String(1 - Math.min(Math.abs(shift) / 400, 0.4));
+    };
+
+    const onTouchEnd = (e) => {
+      if (!start) return;
+      const wasSideways = axis === 'x';
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const speed = Math.abs(dx) / Math.max(Date.now() - start.time, 1);
+      start = null;
+      axis = null;
+      if (!wasSideways) return;
+
+      const step = dx < 0 ? 1 : -1; // finger moves left -> next section
+      const far = Math.abs(dx) > Math.min(COMMIT_MAX_PX, window.innerWidth * COMMIT_FRACTION);
+      const flick = Math.abs(dx) > FLICK_MIN_PX && speed > FLICK_SPEED;
+      if ((far || flick) && NAV_ITEMS[NAV_ITEMS.indexOf(active) + step]) {
+        go(step); // the page slides on from where the drag left it
+      } else {
+        springBack();
+      }
+    };
+
+    const onTouchCancel = () => {
+      if (start && axis === 'x') springBack();
+      start = null;
+      axis = null;
     };
 
     window.addEventListener('keydown', onKey);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
     };
   }, [active, navigate]);
 }
@@ -185,6 +254,9 @@ export default function TopBar({ theme, onToggleTheme }) {
 
   return (
     <header className="topbar">
+      {/* Shrink-wraps to the tab row, so the title row spans exactly from
+          the first tab's left edge to the last tab's right edge. */}
+      <div className="topbar-inner">
       <div className="brand-row">
         <div className="brand">
           <button
@@ -200,8 +272,7 @@ export default function TopBar({ theme, onToggleTheme }) {
             {metadata.subtitle && <div className="sub">{metadata.subtitle}</div>}
           </Link>
         </div>
-        {/* Phones: the toggle sits beside the title, since the tab row scrolls */}
-        <ThemeButton dark={dark} onToggle={onToggleTheme} className="theme-btn--brand" />
+        <ThemeButton dark={dark} onToggle={onToggleTheme} />
       </div>
 
       <nav className="tabs" ref={tabsRef} aria-label="Main navigation">
@@ -209,11 +280,12 @@ export default function TopBar({ theme, onToggleTheme }) {
         {NAV_ITEMS.map((item, index) => (
           <Link
             key={item}
-            to={`/${item}`}
+            to={sectionPath(item)}
             className="tab"
             data-active={active === item}
             data-color={pastelColorForIndex(index)}
             aria-current={active === item ? 'page' : undefined}
+            onClick={() => setNavDirection(index - NAV_ITEMS.indexOf(active))}
           >
             {item}
           </Link>
@@ -221,9 +293,8 @@ export default function TopBar({ theme, onToggleTheme }) {
         <a className="tab" href={RSS_URL}>
           readr<ArrowUpRight />
         </a>
-        <span className="tabs-sep" aria-hidden="true" />
-        <ThemeButton dark={dark} onToggle={onToggleTheme} className="theme-btn--tabs" />
       </nav>
+      </div>
 
       <Modal
         open={modalOpen}
