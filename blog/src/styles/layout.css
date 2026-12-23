@@ -55,14 +55,17 @@
 }
 
 /* The title font's "*" sits high in its line box, so its visual centre
-   (0.1995em, 0.302em in Lato Bold) is pinned to the box centre and used as
-   the rotation origin; otherwise it would wobble as it spins. */
+   (0.1995em, 0.302em in Lato Bold) is pinned to the box centre. The box
+   itself spins about its own centre - a plain rotation every browser
+   handles the same - and the glyph turns in place with it. */
 .asterisk {
   --box: 24px;
   position: relative;
   display: block;
   width: var(--box);
   height: var(--box);
+  transform-origin: 50% 50%;
+  animation: asterisk-spin 20s linear infinite;
 }
 
 .asterisk-glyph {
@@ -70,8 +73,6 @@
   left: calc(var(--box) / 2 - 0.1995em);
   top: calc(var(--box) / 2 - 0.302em);
   font: 700 68px/1 var(--font-ui);
-  transform-origin: 0.1995em 0.302em;
-  animation: asterisk-spin 20s linear infinite;
   user-select: none;
 }
 
