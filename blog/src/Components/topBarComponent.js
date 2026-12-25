@@ -9,7 +9,7 @@ import { setNavDirection } from '../utils/navDirection.js';
 export const NAV_ITEMS = ['blog', 'reviews', 'postboxes', 'metro', /* 'places', */ 'noises', 'listening', 'research'];
 
 // The right-most tab leaves the site.
-const RSS_URL = 'https://rss.shervn.com';
+const RSS_URL = 'https://hourss.app';
 
 export const DEFAULT_SECTION = 'postboxes';
 
@@ -291,7 +291,7 @@ export default function TopBar({ theme, onToggleTheme }) {
           </Link>
         ))}
         <a className="tab" href={RSS_URL}>
-          readr<ArrowUpRight />
+          hourss<ArrowUpRight />
         </a>
       </nav>
       </div>
